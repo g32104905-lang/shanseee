@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دورِ شانس</title>
+<meta name="claude:search" content="A Persian-language lucky wheel (prize wheel, spin to win) game. Visitors press a button to spin the wheel and see which prize it stops on. A password-protected admin panel lets the owner edit prize labels and colors and choose which prize the next spin lands on. Deep red and gold look with a lightbulb rim, like a casino or reward-app wheel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--gold:#f7c948;--ink:#fff3d6;--maroon:#5a0a0f}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:radial-gradient(ellipse at 50% 28%,#7a0f16 0%,#4a070c 60%,#2f0407 100%) fixed #3a0509;min-height:100%}
+body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);text-align:center}
+header{display:flex;justify-content:flex-end;padding:12px 14px}
+.chip{background:#7a1118;color:var(--ink);border:1.5px solid var(--gold);border-radius:12px;padding:7px 14px;font:700 14px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
+main{padding:0 16px 32px}
+h1{margin:4px 0 18px;font-weight:900;font-size:46px;line-height:1.2;color:var(--gold);text-shadow:0 3px 0 #a56a00,0 8px 18px #0008}
+.wheel{max-width:380px;margin:0 auto;filter:drop-shadow(0 14px 22px #0009)}
+canvas{display:block;width:100%;height:auto}
+.gold{background:linear-gradient(#ffe38f,#f2b223);color:var(--maroon);border:0;border-radius:999px;padding:13px 64px;font:900 20px Vazirmatn,Tahoma,sans-serif;box-shadow:0 5px 0 #b97d0c,0 10px 22px #0006;cursor:pointer;margin-top:26px}
+.gold:active{transform:translateY(3px);box-shadow:0 2px 0 #b97d0c,0 6px 12px #0006}
+.gold:disabled{opacity:.6;cursor:default}
+.link{display:block;margin:22px auto 0;background:none;border:0;color:var(--ink);font:700 16px Vazirmatn,Tahoma,sans-serif;cursor:pointer;padding:6px 12px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal:not([hidden]){display:flex}
+.card{background:#3a0509;border:2px solid var(--gold);border-radius:18px;padding:20px;width:100%;max-width:460px;max-height:88dvh;overflow:auto;text-align:right}
+.card h2{margin:0 0 12px;font-size:22px;color:var(--gold)}
+.card p{margin:0 0 12px;line-height:1.8}
+.card ul{margin:0 0 14px;padding:0 20px;line-height:2}
+input[type=text],input[type=password]{background:#240306;color:var(--ink);border:1px solid #8a5a1a;border-radius:10px;padding:10px;font:inherit;width:100%;box-sizing:border-box}
+input[type=color]{width:40px;height:40px;padding:0;border:0;background:none;cursor:pointer}
+.row{display:grid;grid-template-columns:40px 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.win,.opt{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}
+.opt{margin:0 0 10px;font-size:15px}
+.x{background:#7a1118;color:var(--ink);border:0;border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:15px}
+.x:disabled{opacity:.35;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{background:#7a1118;color:var(--ink);border:1.5px solid var(--gold);border-radius:10px;padding:10px 16px;font:700 15px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
+.btn.main{background:linear-gradient(#ffe38f,#f2b223);color:var(--maroon);border-color:#b97d0c}
+.err{color:#ff9a9a;min-height:1.6em;margin:6px 0 0;font-size:14px}
+.prize{font-size:clamp(32px,10vw,46px);line-height:1.5;font-weight:900;color:var(--gold);text-align:center;text-shadow:0 3px 0 #a56a00;margin:10px 0 22px!important}
+#mResult .card{text-align:center}
+@media (prefers-reduced-motion:no-preference){#mResult:not([hidden]) .card{animation:pop .35s ease-out}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.sub{font-size:14px;opacity:.85}
+label.field{display:block;margin:10px 0 4px;font-size:14px}
+</style>
+</head>
+<body>
+<header><button class="chip" id="adminBtn" type="button">پنل مدیریت</button></header>
+<main>
+  <h1>دورِ شانس</h1>
+  <div class="wheel"><canvas id="c" width="760" height="760" aria-label="گردونه شانس"></canvas></div>
+  <button class="gold" id="spin" type="button">بچرخون</button>
+  <button class="link" id="listBtn" type="button">لیست جوایز</button>
+</main>
+
+<div class="modal" id="mResult" hidden><div class="card">
+  <h2>تبریک!</h2>
+  <p class="prize" id="prizeTxt"></p>
+  <button class="btn main" type="button" data-close>باشه</button>
+</div></div>
+
+<div class="modal" id="mList" hidden><div class="card">
+  <h2>لیست جوایز</h2>
+  <ul id="listUl"></ul>
+  <button class="btn" type="button" data-close>بستن</button>
+</div></div>
+
+<div class="modal" id="mLogin" hidden><div class="card">
+  <h2>ورود مدیر</h2>
+  <label class="field" for="pw">رمز عبور</label>
+  <input type="password" id="pw" autocomplete="off">
+  <p class="err" id="loginErr"></p>
+  <div class="btns"><button class="btn main" id="loginGo" type="button">ورود</button><button class="btn" type="button" data-close>انصراف</button></div>
+</div></div>
+
+<div class="modal" id="mAdmin" hidden><div class="card">
+  <h2>پنل مدیریت</h2>
+  <p class="sub">متن و رنگ هر قسمت رو عوض کن و با گزینه «برنده» مشخص کن چرخش بعدی روی کدوم بایسته.</p>
+  <label class="field" for="msg">متن پیام برنده (به‌جای اسم جایزه بنویس {prize})</label>
+  <input type="text" id="msg" autocomplete="off" maxlength=80 style="margin-bottom:16px">
+  <label class="opt"><input type="radio" name="tg" id="rnd"> تصادفی (بدون تعیین برنده)</label>
+  <div id="rows"></div>
+  <div class="btns"><button class="btn" id="addRow" type="button">+ افزودن قسمت</button></div>
+  <label class="opt" style="margin-top:14px"><input type="checkbox" id="reset"> بعد از هر چرخش دوباره به حالت تصادفی برگرد</label>
+  <label class="field" for="newpass">رمز جدید (اختیاری)</label>
+  <input type="text" id="newpass" autocomplete="off">
+  <div class="btns"><button class="btn main" id="saveAdmin" type="button">ذخیره</button><button class="btn" type="button" data-close>بستن بدون ذخیره</button></div>
+</div></div>
+
+<script>
+const KEY='lucky-wheel-v1';
+const def={pass:'admin',target:-1,reset:false,msg:'برنده جایزه {prize} شدید',items:[
+ {t:'۱۰۰ میلیون تومان',c:'#f5b800'},{t:'کد تخفیف ۲۰٪',c:'#c8161d'},
+ {t:'سفر به مالدیو',c:'#f5b800'},{t:'کارت هدیه',c:'#c8161d'},
+ {t:'یک سال خرید رایگان',c:'#f5b800'},{t:'پلی‌استیشن ۵',c:'#c8161d'},
+ {t:'گوشی موبایل',c:'#f5b800'},{t:'کد تخفیف ۵۰٪',c:'#c8161d'}]};
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.items)||S.items.length<2)S=structuredClone(def);
+if(!S.msg)S.msg=def.msg;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const el=(tag,props={},kids=[])=>{const e=document.createElement(tag);Object.assign(e,props);kids.forEach(k=>e.append(k));return e};
+const show=m=>{$(m).hidden=false},hide=m=>{$(m).hidden=true};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').hidden=true);
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal').forEach(m=>m.hidden=true)});
+
+/* ---- wheel ---- */
+const cv=$('#c'),g=cv.getContext('2d'),W=760,C=W/2,R=C-6,TAU=Math.PI*2;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rot=0,spinning=false;
+const lum=c=>(parseInt(c.slice(1,3),16)*299+parseInt(c.slice(3,5),16)*587+parseInt(c.slice(5,7),16)*114)/1000;
+function draw(t){
+ g.clearRect(0,0,W,W);
+ const gr=g.createRadialGradient(C,C,R-70,C,C,R);gr.addColorStop(0,'#8e0f16');gr.addColorStop(1,'#c8161d');
+ g.beginPath();g.arc(C,C,R,0,TAU);g.fillStyle=gr;g.fill();g.lineWidth=8;g.strokeStyle='#f7c948';g.stroke();
+ for(let i=0;i<24;i++){
+  const a=i/24*TAU,on=calm?i%2===0:(i+Math.floor(t/450))%2===0;
+  g.beginPath();g.arc(C+Math.cos(a)*(R-27),C+Math.sin(a)*(R-27),9,0,TAU);
+  g.shadowColor='#ffd86b';g.shadowBlur=on?16:0;g.fillStyle=on?'#fff6c2':'#d99a2b';g.fill();
+ }
+ g.shadowBlur=0;
+ const n=S.items.length,sg=TAU/n,Rw=R-54;
+ S.items.forEach((it,i)=>{
+  const a0=rot+i*sg-Math.PI/2;
+  g.beginPath();g.moveTo(C,C);g.arc(C,C,Rw,a0,a0+sg);g.closePath();
+  g.fillStyle=it.c;g.fill();g.lineWidth=3;g.strokeStyle='#f7c948';g.stroke();
+  g.save();g.translate(C,C);g.rotate(a0+sg/2);
+  g.fillStyle=lum(it.c)>140?'#5a0a0f':'#fff';
+  let fs=n<=8?34:n<=12?28:22;
+  g.font='700 '+fs+'px Vazirmatn,Tahoma,sans-serif';
+  while(g.measureText(it.t).width>Rw-80&&fs>13){fs-=2;g.font='700 '+fs+'px Vazirmatn,Tahoma,sans-serif'}
+  g.textAlign='right';g.textBaseline='middle';g.fillText(it.t,Rw-20,0);
+  g.restore();
+ });
+ const hb=g.createRadialGradient(C-10,C-10,4,C,C,48);hb.addColorStop(0,'#fff0b0');hb.addColorStop(1,'#d89a1c');
+ g.beginPath();g.arc(C,C,48,0,TAU);g.fillStyle=hb;g.fill();g.lineWidth=6;g.strokeStyle='#b97d0c';g.stroke();
+ g.beginPath();g.arc(C,C,20,0,TAU);g.fillStyle='#c89419';g.fill();
+ g.beginPath();g.moveTo(C-28,2);g.lineTo(C+28,2);g.lineTo(C,72);g.closePath();
+ g.fillStyle='#f7c948';g.fill();g.lineWidth=5;g.strokeStyle='#8e0f16';g.stroke();
+}
+(function loop(t){draw(t||0);requestAnimationFrame(loop)})();
+
+function spin(){
+ if(spinning)return;
+ const n=S.items.length,sg=TAU/n;
+ const k=S.target>=0&&S.target<n?S.target:Math.floor(Math.random()*n);
+ const want=-((k+.5)*sg+(Math.random()-.5)*sg*.7);
+ const delta=(((want-rot)%TAU)+TAU)%TAU+TAU*(5+Math.floor(Math.random()*3));
+ const r0=rot,dur=5200,t0=performance.now();
+ spinning=true;$('#spin').disabled=true;
+ const step=now=>{
+  const p=Math.min(1,(now-t0)/dur);
+  rot=r0+delta*(1-Math.pow(1-p,4));
+  if(p<1)requestAnimationFrame(step);
+  else{spinning=false;$('#spin').disabled=false;$('#prizeTxt').textContent=S.msg.split('{prize}').join(S.items[k].t);show('#mResult');if(S.reset&&S.target>=0){S.target=-1;save()}}
+ };
+ requestAnimationFrame(step);
+}
+$('#spin').onclick=spin;
+$('#listBtn').onclick=()=>{$('#listUl').replaceChildren(...S.items.map(x=>el('li',{textContent:x.t})));show('#mList')};
+
+/* ---- admin ---- */
+let D=null;
+$('#adminBtn').onclick=()=>{$('#pw').value='';$('#loginErr').textContent='';show('#mLogin');$('#pw').focus()};
+const login=()=>{
+ if($('#pw').value===S.pass){
+  D=structuredClone(S);$('#reset').checked=!!D.reset;$('#newpass').value='';$('#msg').value=D.msg;
+  renderAdmin();hide('#mLogin');show('#mAdmin');
+ }else $('#loginErr').textContent='رمز عبور اشتباهه.';
+};
+$('#loginGo').onclick=login;
+$('#pw').onkeydown=e=>{if(e.key==='Enter')login()};
+$('#rnd').onchange=()=>{D.target=-1};
+$('#reset').onchange=e=>{D.reset=e.target.checked};
+$('#addRow').onclick=()=>{
+ if(D.items.length>=16)return;
+ D.items.push({t:'گزینه جدید',c:D.items.length%2?'#c8161d':'#f5b800'});renderAdmin();
+};
+function renderAdmin(){
+ const box=$('#rows'),n=D.items.length;box.replaceChildren();
+ D.items.forEach((it,i)=>{
+  const col=el('input',{type:'color',value:it.c,title:'رنگ'});col.oninput=()=>{it.c=col.value};
+  const txt=el('input',{type:'text',value:it.t,maxLength:40});txt.oninput=()=>{it.t=txt.value};
+  const rd=el('input',{type:'radio',name:'tg',checked:D.target===i});rd.onchange=()=>{D.target=i};
+  const del=el('button',{type:'button',className:'x',textContent:'✕',title:'حذف',disabled:n<=2});
+  del.onclick=()=>{D.items.splice(i,1);if(D.target===i)D.target=-1;else if(D.target>i)D.target--;renderAdmin()};
+  box.append(el('div',{className:'row'},[col,txt,el('label',{className:'win'},[rd,' برنده']),del]));
+ });
+ $('#rnd').checked=D.target<0;
+ $('#addRow').disabled=n>=16;
+}
+$('#saveAdmin').onclick=()=>{
+ D.items.forEach(x=>{x.t=x.t.trim()||'؟'});
+ const np=$('#newpass').value.trim();if(np)D.pass=np;
+ D.msg=$('#msg').value.trim()||def.msg;
+ S=structuredClone(D);save();hide('#mAdmin');
+};
+</script>
+</body>
+</html>
