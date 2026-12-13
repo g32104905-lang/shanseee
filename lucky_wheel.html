@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گردونه شانس</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#17152f,#31245b);color:#fff;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:18px}
+.app{width:min(100%,520px);text-align:center}.card{background:#ffffff12;border:1px solid #ffffff25;border-radius:22px;padding:20px;box-shadow:0 15px 45px #0005}
+h1{margin:4px 0 8px;font-size:27px}.sub{color:#d8d0f7;font-size:13px;margin-bottom:18px}
+.wheel-wrap{position:relative;width:min(82vw,360px);height:min(82vw,360px);margin:18px auto}
+canvas{width:100%;height:100%;filter:drop-shadow(0 8px 14px #0006)}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:36px solid #fff;z-index:2;filter:drop-shadow(0 2px 3px #000)}
+button,input,select{font:inherit;border:0;border-radius:12px;padding:12px}button{cursor:pointer;font-weight:bold;background:#ffd34e;color:#292044}
+button:disabled{opacity:.5;cursor:not-allowed}.spin{width:100%;font-size:18px;padding:15px}.result{font-size:20px;font-weight:bold;min-height:32px;margin:12px 0;color:#ffe27a}
+.notice{font-size:11px;color:#d4ccec;margin-top:8px}
+.admin-toggle{margin-top:16px;background:#ffffff20;color:#fff;border:1px solid #ffffff35}
+.panel{display:none;text-align:right;margin-top:16px;background:#100d24aa;padding:16px;border-radius:16px}
+.panel.open{display:block}.panel h2{font-size:18px;margin:0 0 12px}.field{display:flex;gap:8px;margin:8px 0}.field input,.panel input{min-width:0;width:100%;background:#fff;color:#222}
+.items{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;margin:10px 0}.items input{width:100%}.items button{padding:8px 12px;background:#ff8c8c}
+.panel select{width:100%;margin:8px 0;background:#fff;color:#222}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+#login{display:flex;gap:8px}#login input{flex:1;min-width:0}
+.small{font-size:12px;color:#d8d0f7}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="card">
+  <h1>🎡 گردونه شانس</h1>
+  <div class="sub">بچرخون و نتیجه رو ببین!</div>
+  <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="700" height="700"></canvas></div>
+  <button class="spin" id="spin">چرخاندن گردونه</button>
+  <div class="result" id="result">آماده‌ای؟</div>
+  <div class="notice" id="notice">نتیجه این گردونه طبق تنظیم مدیر تعیین می‌شود.</div>
+  <button class="admin-toggle" id="showAdmin">⚙️ پنل مدیریت</button>
+  <section class="panel" id="panel">
+   <h2>ورود مدیر</h2>
+   <div id="login"><input id="password" type="password" placeholder="رمز ورود"><button id="loginBtn">ورود</button></div>
+   <div class="small" id="loginMsg">رمز پیش‌فرض: admin</div>
+   <div id="controls" hidden>
+    <h2>تنظیم گزینه‌ها</h2>
+    <div id="items"></div>
+    <div class="actions">
+     <button id="add">+ افزودن گزینه</button>
+     <button id="save">ذخیره گزینه‌ها</button>
+    </div>
+    <h2 style="margin-top:18px">تعیین نتیجه پس از چرخش</h2>
+    <select id="forced"></select>
+    <p class="small">گزینه انتخاب‌شده پس از چرخش روی نشانگر قرار می‌گیرد. این حالت برای نمایش/قرعه‌کشی شفاف استفاده شود و به شرکت‌کننده اعلام شود.</p>
+    <button id="logout" style="background:#aaa;color:#222;width:100%">خروج از پنل</button>
+   </div>
+  </section>
+ </div>
+</div>
+<script>
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
+const colors=['#ff6384','#ffb347','#ffe066','#6ee7b7','#60a5fa','#b794f4','#f78fb3','#4dd0e1'];
+let options=['جایزه اول','جایزه دوم','تلاش دوباره','هدیه ویژه','متشکریم'];
+let chosen=0,rotation=0,busy=false;
+const $=id=>document.getElementById(id);
+function draw(){
+ const n=options.length,c=350,r=330,step=2*Math.PI/n;
+ ctx.clearRect(0,0,700,700);
+ options.forEach((v,i)=>{
+  const a=-Math.PI/2+i*step;
+  ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,a,a+step);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+  ctx.save();ctx.translate(c,c);ctx.rotate(a+step/2);ctx.textAlign='right';ctx.fillStyle='#241b3d';
+  ctx.font='bold 27px Tahoma';let t=v.length>18?v.slice(0,17)+'…':v;ctx.fillText(t,r-24,9);ctx.restore();
+ });
+ ctx.beginPath();ctx.arc(c,c,45,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#34265d';ctx.lineWidth=7;ctx.stroke();
+ ctx.fillStyle='#34265d';ctx.font='bold 25px Tahoma';ctx.textAlign='center';ctx.fillText('بچرخ',c,c+9);
+}
+function refreshSelect(){
+ $('forced').innerHTML='';
+ options.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o;$('forced').appendChild(op)});
+ $('forced').value=String(Math.min(chosen,options.length-1));
+}
+function renderItems(){
+ $('items').innerHTML='';
+ options.forEach((v,i)=>{
+  const wrap=document.createElement('div');wrap.className='items';
+  const inp=document.createElement('input');inp.value=v;inp.maxLength=28;inp.setAttribute('aria-label','متن گزینه '+(i+1));
+  inp.addEventListener('input',()=>{options[i]=inp.value||'بدون عنوان';refreshSelect();draw()});
+  const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{if(options.length<=2){alert('حداقل دو گزینه لازم است.');return}options.splice(i,1);chosen=Math.min(chosen,options.length-1);renderItems();draw()};
+  wrap.append(inp,del);$('items').appendChild(wrap);
+ });refreshSelect();
+}
+function spin(){
+ if(busy||options.length<2)return;busy=true;$('spin').disabled=true;$('result').textContent='در حال چرخش…';
+ const n=options.length,step=2*Math.PI/n;
+ chosen=Number($('forced').value)||0;
+ // Pointer is at the top. Center the chosen slice under it.
+ const targetNorm=((-(chosen+0.5)*step)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+ const delta=((targetNorm-current)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ const start=rotation, end=rotation+Math.PI*2*6+delta, duration=4200, t0=performance.now();
+ function frame(now){let p=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-p,4);rotation=start+(end-start)*ease;canvas.style.transform=`rotate(${rotation}rad)`;if(p<1)requestAnimationFrame(frame);else{busy=false;$('spin').disabled=false;$('result').textContent='نتیجه: '+options[chosen];}}
+ requestAnimationFrame(frame);
+}
+$('spin').onclick=spin;
+$('showAdmin').onclick=()=>$('panel').classList.toggle('open');
+$('loginBtn').onclick=()=>{
+ if($('password').value==='admin'){$('controls').hidden=false;$('login').hidden=true;$('loginMsg').textContent='وارد شدید.';renderItems()}
+ else $('loginMsg').textContent='رمز اشتباه است.';
+};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('add').onclick=()=>{if(options.length>=12){alert('حداکثر ۱۲ گزینه مجاز است.');return}options.push('گزینه جدید');renderItems();draw()};
+$('save').onclick=()=>{options=options.map(x=>x.trim()||'بدون عنوان');renderItems();draw();$('loginMsg').textContent='تنظیمات ذخیره شد (تا زمان بستن صفحه).'};
+$('logout').onclick=()=>{$('controls').hidden=true;$('login').hidden=false;$('password').value='';};
+draw();
+</script>
+</body></html>
